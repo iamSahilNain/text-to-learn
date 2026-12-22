@@ -10,7 +10,9 @@ export default function CourseOutline({ course, courseHref, lessonHref, currentL
   const [open, setOpen] = useState(false)
 
   return (
-    <div className="lg:sticky lg:top-[calc(var(--header-height)+2rem)] lg:max-h-[calc(100dvh-var(--header-height)-4rem)] lg:overflow-y-auto lg:pr-2">
+    // A scrolling box clips at its edges. The padding makes room for the bullets,
+    // the current-lesson ring and focus outlines; the margin cancels it out.
+    <div className="lg:sticky lg:top-[calc(var(--header-height)+2rem)] lg:-m-2 lg:max-h-[calc(100dvh-var(--header-height)-4rem)] lg:overflow-y-auto lg:p-2">
       <div className="lg:hidden">
         <StripMap modules={course.modules} completed={completed} currentLessonId={currentLessonId} />
         <div className="mt-2 flex items-center justify-between gap-4">
