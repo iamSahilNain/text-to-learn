@@ -1,76 +1,463 @@
 @import "tailwindcss";
 
-/* Warm paper and ink. One saturated accent (terracotta) for links and
-   emphasis; the primary action is plain ink. Code blocks are the only dark
-   surfaces on the page, so they read as set-apart objects. */
-@theme {
-  --color-canvas: #f3ede3;
-  --color-surface: #fbf8f2;
-  --color-surface-raised: #e9e1d2;
-  --color-border: #d3c7b2;
-  --color-text: #1d1a16;
-  --color-text-muted: #6b6257;
-  --color-accent: #a3462a;
-  --color-action: #1d1a16;
-  --color-action-hover: #3d352d;
-  --color-success: #2f6a3c;
-  --color-warning: #8d6210;
-  --color-danger: #a12f28;
-  --color-code-bg: #1f1b17;
-  --color-code-text: #efe6d5;
-  --color-code-muted: #9a8b74;
+/*
+ * The course as a line map. Each module is a line with its own colour, each
+ * lesson is a station on it, and lessons that are not written yet are dashed
+ * track, the way a map shows a line under construction.
+ *
+ * Colour is reserved for that: a hue always means a module. Buttons, signs and
+ * links are ink. The only exceptions are the warning, danger and success tones.
+ *
+ * `static` keeps every variable in the output, including the line colours,
+ * which are only read from inline styles (see lineStyle in lib/courseShape).
+ */
+@theme static {
+  --color-canvas: #ffffff;
+  --color-zone: #f0f2f5;
+  --color-border: #d6dae1;
+  --color-track: #a9b0bc;
+  --color-ink: #0b0d12;
+  --color-muted: #555c69;
+  --color-action: #0b0d12;
+  --color-action-hover: #333945;
+  --color-on-action: #ffffff;
+  --color-success: #046b42;
+  --color-warning: #855200;
+  --color-danger: #b3222b;
 
-  --font-serif: "Iowan Old Style", "Palatino Linotype", Palatino, Charter, Georgia, "Times New Roman", serif;
-  --font-sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  /* Signs and code are dark in both themes. */
+  --color-sign: #0b0d12;
+  --color-on-sign: #ffffff;
+  --color-sign-muted: #b3bac7;
+
+  /* The outline schema caps a course at six modules, so six lines. */
+  --color-line-1: #0a58d6;
+  --color-line-2: #cf3a12;
+  --color-line-3: #007a4a;
+  --color-line-4: #7a35c4;
+  --color-line-5: #9a5d00;
+  --color-line-6: #bd2273;
+  --color-on-line: #ffffff;
+
+  --color-code-keyword: #9ec1ff;
+  --color-code-string: #96dcae;
+  --color-code-number: #ffc67f;
+
+  --font-sans: "Schibsted Grotesk Variable", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --font-serif: "Literata Variable", "Iowan Old Style", Charter, Georgia, serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+
+  --radius-sign: 0.375rem;
 }
 
-html,
-body,
-#root {
-  margin: 0;
-  min-height: 100%;
-  background-color: var(--color-canvas);
-  color: var(--color-text);
+:root {
+  color-scheme: light;
+  --header-height: 3.75rem;
 }
 
-body {
-  min-width: 320px;
-  font-family: var(--font-sans);
-  font-size: 16px;
-  line-height: 1.6;
-  -webkit-font-smoothing: antialiased;
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --color-canvas: #0c0e12;
+  --color-zone: #171a21;
+  --color-border: #2d333e;
+  --color-track: #596273;
+  --color-ink: #f3f5f8;
+  --color-muted: #a7afbc;
+  --color-action: #f3f5f8;
+  --color-action-hover: #c9ced8;
+  --color-on-action: #0b0d12;
+  --color-success: #5cd6a0;
+  --color-warning: #f2bb57;
+  --color-danger: #ff9196;
+  --color-sign: #20252f;
 }
 
-/* Headings and long-form prose are set in the serif; UI chrome stays sans. */
-h1,
-h2,
-h3,
-.font-serif {
-  font-family: var(--font-serif);
-  letter-spacing: -0.01em;
+/* Dark surfaces need brighter lines, in the dark theme and on every sign. */
+:root[data-theme="dark"],
+.sign {
+  --color-line-1: #7fb0ff;
+  --color-line-2: #ff8f6b;
+  --color-line-3: #4fd49b;
+  --color-line-4: #c39dff;
+  --color-line-5: #f3ba4d;
+  --color-line-6: #ff8bbd;
+  --color-on-line: #0b0d12;
 }
 
-/* A long unbroken run (a URL, an inline code span) must wrap rather than
-   push the page wider than the viewport. Block code inside <pre> is
-   deliberately excluded -- it keeps its own horizontal scroll instead. */
-p,
-li,
-h1,
-h2,
-h3 {
-  overflow-wrap: anywhere;
+@layer base {
+  html {
+    background-color: var(--color-canvas);
+    color: var(--color-ink);
+  }
+
+  body {
+    margin: 0;
+    min-width: 320px;
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    line-height: 1.55;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-weight: 750;
+    letter-spacing: -0.02em;
+    line-height: 1.15;
+    text-wrap: balance;
+  }
+
+  /* A long unbroken run (a URL, an inline code span) wraps rather than pushing
+     the page wider than the viewport. <pre> keeps its own horizontal scroll. */
+  p,
+  li,
+  h1,
+  h2,
+  h3 {
+    overflow-wrap: anywhere;
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 3px;
+  }
+
+  .sign :focus-visible {
+    outline-color: var(--color-on-sign);
+  }
+
+  /* <main> receives focus after a route change; it needs no visible ring. */
+  main:focus {
+    outline: none;
+  }
 }
 
-/* min-height:100dvh with a min-height:100vh fallback for browsers without dvh */
-.app-shell {
-  min-height: 100vh;
-  min-height: 100dvh;
+@layer components {
+  .app-shell {
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .sign {
+    border-radius: var(--radius-sign);
+    background: var(--color-sign);
+    color: var(--color-on-sign);
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: 2.75rem;
+    padding: 0.5rem 1.125rem;
+    border: 2px solid var(--color-ink);
+    border-radius: var(--radius-sign);
+    font-size: 0.9375rem;
+    font-weight: 650;
+    line-height: 1.2;
+    cursor: pointer;
+    transition: background-color 150ms, color 150ms;
+  }
+  .btn:hover:not(:disabled) {
+    background: var(--color-zone);
+  }
+  .btn:disabled {
+    cursor: not-allowed;
+    opacity: 0.5;
+  }
+  .btn-primary {
+    border-color: var(--color-action);
+    background: var(--color-action);
+    color: var(--color-on-action);
+  }
+  .btn-primary:hover:not(:disabled) {
+    border-color: var(--color-action-hover);
+    background: var(--color-action-hover);
+  }
+  .sign .btn {
+    border-color: var(--color-on-sign);
+    color: var(--color-on-sign);
+  }
+  .sign .btn:hover:not(:disabled) {
+    background: var(--color-on-sign);
+    color: #0b0d12;
+  }
+
+  .text-link {
+    font-weight: 650;
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-decoration-color: var(--color-track);
+    text-underline-offset: 5px;
+  }
+  .text-link:hover {
+    text-decoration-color: currentColor;
+  }
+
+  /* The module's number on its line colour. The digit comes from data-n, so it
+     is never read out beside the "Module 2" text it stands for. */
+  .bullet {
+    display: inline-grid;
+    place-items: center;
+    flex: none;
+    width: 1.75rem;
+    height: 1.75rem;
+    border-radius: 999px;
+    background: var(--line);
+    color: var(--color-on-line);
+    font-family: var(--font-sans);
+    font-size: 1rem;
+    font-weight: 750;
+    letter-spacing: 0;
+    line-height: 1;
+  }
+  .bullet::before {
+    content: attr(data-n);
+  }
+
+  /*
+   * Stations. data-state is pending | ready | done | degraded | writing, and
+   * the same values style the vertical list and the horizontal strip.
+   */
+  .station {
+    position: relative;
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 4px solid var(--color-track);
+    border-radius: 999px;
+    background: var(--color-canvas);
+    color: var(--color-on-line);
+    transition: border-color 300ms, background-color 300ms;
+  }
+  [data-state="ready"] > .station,
+  [data-state="writing"] > .station,
+  [data-state="done"] > .station {
+    border-color: var(--line);
+  }
+  [data-state="done"] > .station {
+    background: var(--line);
+  }
+  [data-state="degraded"] > .station {
+    border-color: var(--color-warning);
+  }
+  [data-state="writing"] > .station {
+    animation: blink 1.1s steps(2, jump-none) infinite;
+  }
+  [data-current="true"] > .station {
+    outline: 3px solid var(--color-ink);
+    outline-offset: 1px;
+  }
+
+  /* Vertical track: the segment behind each row. Dashed until it is written. */
+  .track > li {
+    position: relative;
+  }
+  .track > li::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(0.625rem - 3px);
+    width: 6px;
+    background: repeating-linear-gradient(var(--color-track) 0 5px, transparent 5px 10px);
+  }
+  .track > li[data-state="ready"]::before,
+  .track > li[data-state="done"]::before,
+  .track > li[data-state="degraded"]::before {
+    background: var(--line);
+  }
+  .track > li:last-child::before {
+    bottom: 50%;
+  }
+  .track[data-headless="true"] > li:first-child::before {
+    top: 50%;
+  }
+
+  /* Horizontal strip: one group per module, one stop per lesson. */
+  .strip {
+    display: flex;
+    gap: 0.375rem;
+    width: 100%;
+  }
+  .strip-stop {
+    position: relative;
+    display: grid;
+    flex: 1;
+    place-items: center;
+    min-width: 0;
+    height: 1.5rem;
+  }
+  .strip-stop::before {
+    content: "";
+    position: absolute;
+    top: calc(50% - 3px);
+    right: 0;
+    left: 0;
+    height: 6px;
+    background: repeating-linear-gradient(90deg, var(--color-track) 0 5px, transparent 5px 10px);
+  }
+  .strip-stop[data-state="ready"]::before,
+  .strip-stop[data-state="done"]::before,
+  .strip-stop[data-state="degraded"]::before {
+    background: var(--line);
+  }
+  .strip-stop > .station {
+    width: min(100%, 1rem);
+    height: auto;
+    aspect-ratio: 1;
+    border-width: 3px;
+  }
+  .sign .station {
+    background: var(--color-sign);
+  }
+  .sign [data-state="done"] > .station,
+  .sign [data-state="ready"] > .station {
+    background: var(--line);
+  }
+
+  /* A module that has just arrived over the stream lights up in order. */
+  [data-fresh="true"] .station {
+    animation: arrive 420ms cubic-bezier(0.2, 1.5, 0.4, 1) both;
+    animation-delay: calc(var(--i, 0) * 120ms);
+  }
+
+  /* A line on the home map, drawn over its dashed track. */
+  .draw-line {
+    stroke-dasharray: 1;
+    animation: draw 700ms ease-in-out both;
+    animation-delay: calc(var(--i, 0) * 700ms);
+  }
+
+  /* Text that has just arrived over the stream. */
+  .arrive-lesson {
+    animation: rise 420ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+  }
+
+  /* The three steps on the home page, joined by one ink line. */
+  .how-step {
+    position: relative;
+    padding-left: 2.25rem;
+  }
+  .how-step::before {
+    content: "";
+    position: absolute;
+    top: 0.5rem;
+    bottom: -2.5rem;
+    left: calc(0.625rem - 3px);
+    width: 6px;
+    background: var(--color-ink);
+  }
+  .how-step:last-child::before {
+    display: none;
+  }
+  .how-step::after {
+    content: "";
+    position: absolute;
+    top: 0.125rem;
+    left: 0;
+    width: 1.25rem;
+    height: 1.25rem;
+    border: 4px solid var(--color-ink);
+    border-radius: 999px;
+    background: var(--color-canvas);
+  }
+  @media (min-width: 64rem) {
+    .how-step {
+      padding: 2.5rem 2.5rem 0 0;
+    }
+    .how-step::before {
+      top: calc(0.625rem - 3px);
+      right: 0;
+      bottom: auto;
+      left: 0;
+      width: auto;
+      height: 6px;
+    }
+    .how-step::after {
+      top: 0;
+    }
+  }
+
+  .skeleton {
+    border-radius: 0.25rem;
+    background: var(--color-zone);
+    animation: breathe 1.5s ease-in-out infinite;
+  }
+
+  .prose-lesson {
+    font-family: var(--font-serif);
+    font-size: 1.0625rem;
+    line-height: 1.75;
+  }
+
+  /* How far down the lesson the reader is, driven by scroll alone. Browsers
+     without scroll timelines simply do not show it. */
+  .reading-bar {
+    display: none;
+  }
 }
 
-:focus-visible {
-  outline: 2px solid var(--color-accent);
-  outline-offset: 3px;
+@media (min-width: 40rem) {
+  .prose-lesson {
+    font-size: 1.1875rem;
+  }
+}
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .reading-bar {
+      position: fixed;
+      z-index: 21;
+      top: calc(var(--header-height) - 3px);
+      right: 0;
+      left: 0;
+      display: block;
+      height: 5px;
+      background: var(--line);
+      transform-origin: left;
+      animation: grow linear both;
+      animation-timeline: scroll(root);
+    }
+  }
+}
+
+@keyframes blink {
+  to {
+    background: var(--line);
+  }
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+}
+@keyframes rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+}
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.45;
+  }
+}
+@keyframes grow {
+  from {
+    transform: scaleX(0);
+  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -78,6 +465,7 @@ h3 {
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
     scroll-behavior: auto !important;

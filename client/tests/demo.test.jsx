@@ -36,7 +36,7 @@ describe('demo course', () => {
     expect(await screen.findByRole('heading', { name: 'React Fundamentals', level: 1 })).toBeInTheDocument()
     expect(screen.getByText(`${ALL_LESSONS.length} of ${ALL_LESSONS.length} lessons ready`)).toBeInTheDocument()
     for (const lesson of ALL_LESSONS) {
-      expect(screen.getByRole('button', { name: new RegExp(lesson.title) })).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: new RegExp(lesson.title) })).toBeInTheDocument()
     }
   })
 
@@ -52,7 +52,7 @@ describe('demo course', () => {
     renderDemo('/demo/react-fundamentals')
     await screen.findByRole('heading', { name: 'React Fundamentals', level: 1 })
 
-    await userEvent.click(screen.getByRole('button', { name: new RegExp(ALL_LESSONS[0].title) }))
+    await userEvent.click(screen.getByRole('link', { name: new RegExp(ALL_LESSONS[0].title) }))
     await screen.findByRole('heading', { name: ALL_LESSONS[0].title, level: 1 })
 
     expect(fetchMock).not.toHaveBeenCalled()

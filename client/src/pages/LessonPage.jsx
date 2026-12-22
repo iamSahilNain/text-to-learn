@@ -1,8 +1,11 @@
 import { useEffect, useRef, useState } from 'react'
 import { useParams, Link } from 'react-router-dom'
 import { fetchJson, invalidResponse, isValidLesson } from '../api'
-import AppShell, { Centered } from '../components/AppShell'
+import { useCourseOutline } from '../hooks/useCourseOutline'
+import AppShell from '../components/AppShell'
 import LessonBody from '../components/LessonBody'
+import LessonView from '../components/LessonView'
+import { Loading, StatePanel } from '../components/StatePanel'
 import { useDocumentTitle } from '../useDocumentTitle'
 
 export default function LessonPage() {
@@ -19,6 +22,8 @@ export default function LessonPage() {
   const requestTokenRef = useRef(0)
   const requestControllerRef = useRef(null)
   const busyRef = useRef(false)
+
+  const course = useCourseOutline(lesson?.courseId)
 
   useDocumentTitle(lesson ? `${lesson.title} | Text to Learn` : 'Text to Learn')
 
@@ -91,47 +96,49 @@ export default function LessonPage() {
     }
   }
 
-  if (loadStatus === 'loading') return (
-    <AppShell width={760}><Centered><p className="text-xl text-text-muted">Loading lesson...</p></Centered></AppShell>
-  )
+  if (loadStatus === 'loading') return <AppShell><Loading label="Loading lesson..." /></AppShell>
 
   if (loadStatus === 'not-found') return (
-    <AppShell width={760}><Centered><p className="text-xl text-danger">Lesson not found</p></Centered></AppShell>
+    <AppShell>
+      <StatePanel title="Lesson not found" detail="It may have been removed, or the link may be incomplete.">
+        <Link to="/courses" className="btn btn-primary">See my courses</Link>
+      </StatePanel>
+    </AppShell>
   )
 
   if (loadStatus === 'error') return (
-    <AppShell width={760}>
-      <Centered>
-        <div className="text-center">
-          <p role="alert" className="mb-6 text-xl text-danger">{loadError}</p>
-          <button
-            onClick={retryLoad}
-            className="rounded-lg bg-action px-4 py-2 text-sm font-medium text-white transition hover:bg-action-hover"
-          >
-            Retry
-          </button>
-        </div>
-      </Centered>
+    <AppShell>
+      <StatePanel title="This page did not load" detail={loadError} alert>
+        <button type="button" onClick={retryLoad} className="btn btn-primary">Retry</button>
+        <Link to="/courses" className="btn">See my courses</Link>
+      </StatePanel>
     </AppShell>
   )
-
-  // Deterministic parent navigation: the server attaches courseId derived
-  // from the lesson's module (see server/routes/lessonRoutes.js). Falling
-  // back to the courses list keeps a direct lesson link usable even if an
-  // older API response never carried it.
-  const parentHref = lesson.courseId ? `/course/${lesson.courseId}` : '/courses'
-  const parentLabel = lesson.courseId ? '← Back to course' : '← Back to courses'
 
   return (
-    <AppShell width={760}>
-      <Link to={parentHref} className="mb-8 inline-block text-accent transition hover:text-text">
-        {parentLabel}
-      </Link>
-      <h1 className="mb-6 text-3xl font-bold text-text">{lesson.title}</h1>
-
-      {generationError && <p role="alert" className="mb-6 text-danger">{generationError}</p>}
-
-      <LessonBody lesson={lesson} generating={generating} onGenerate={handleGenerate} />
+    <AppShell>
+      <LessonView
+        lesson={lesson}
+        course={course && withLesson(course, lesson)}
+        // The server derives courseId from the lesson's module. Without it, a
+        // direct lesson link still has somewhere to go back to.
+        courseHref={lesson.courseId ? `/course/${lesson.courseId}` : '/courses'}
+        lessonHref={(entry) => `/lesson/${entry._id}`}
+      >
+        {generationError && <p role="alert" className="mb-6 font-semibold text-danger">{generationError}</p>}
+        <LessonBody lesson={lesson} generating={generating} onGenerate={handleGenerate} />
+      </LessonView>
     </AppShell>
   )
+}
+
+// The outline was read once; the lesson on screen may have been written since.
+function withLesson(course, lesson) {
+  return {
+    ...course,
+    modules: course.modules.map((courseModule) => ({
+      ...courseModule,
+      lessons: courseModule.lessons.map((entry) => (entry._id === lesson._id ? lesson : entry)),
+    })),
+  }
 }

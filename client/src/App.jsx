@@ -1,4 +1,5 @@
-import { BrowserRouter, Routes, Route, useParams } from 'react-router-dom'
+import { useEffect, useRef } from 'react'
+import { BrowserRouter, Routes, Route, useLocation, useNavigationType, useParams } from 'react-router-dom'
 import Home from './pages/Home'
 import CoursesList from './pages/CoursesList'
 import CoursePage from './pages/CoursePage'
@@ -46,9 +47,29 @@ function PrivateRouteInDemoBuild() {
   )
 }
 
+// A single-page navigation keeps the old scroll position and leaves keyboard
+// focus on a link that no longer exists. Start new pages at the top with focus
+// on their content; leave history navigation to the browser.
+function RouteFocus() {
+  const { pathname } = useLocation()
+  const navigationType = useNavigationType()
+  const previousPath = useRef(pathname)
+
+  useEffect(() => {
+    if (previousPath.current === pathname) return
+    previousPath.current = pathname
+    if (navigationType === 'POP') return
+    window.scrollTo(0, 0)
+    document.getElementById('main')?.focus({ preventScroll: true })
+  }, [pathname, navigationType])
+
+  return null
+}
+
 export default function App() {
   return (
     <BrowserRouter>
+      <RouteFocus />
       <Routes>
         <Route path="/" element={<Home />} />
         <Route path="/demo/:courseSlug" element={<DemoCourseRoute />} />

@@ -2,14 +2,29 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#f3ede3" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#ffffff" />
     <meta
       name="description"
-      content="Explore structured courses with lessons, code examples and quizzes. Create a course outline, then generate lessons as you need them."
+      content="Turn a topic into a structured course: modules and lessons with code examples and quizzes, written module by module."
     />
+    <meta property="og:type" content="website" />
+    <meta property="og:title" content="Text to Learn — Courses from a topic" />
+    <meta property="og:description" content="Turn a topic into a structured course, written module by module." />
     <title>Text to Learn — Courses from a topic</title>
+    <script>
+      // Set the theme before first paint so dark mode never flashes light.
+      // Mirrors src/lib/theme.js.
+      ;(function () {
+        var saved = null
+        try {
+          saved = localStorage.getItem('ttl:theme')
+        } catch (e) {}
+        var dark = saved ? saved === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches
+        document.documentElement.dataset.theme = dark ? 'dark' : 'light'
+      })()
+    </script>
   </head>
   <body>
     <div id="root"></div>

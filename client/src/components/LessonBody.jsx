@@ -1,5 +1,10 @@
+import { formatElapsed, useElapsedSeconds } from '../hooks/useElapsedSeconds'
+import { quizKey } from '../lib/courseShape'
+import { saveAnswer, useProgress } from '../lib/progress'
 import InlineText from './InlineText'
 import LessonBlock from './LessonBlock'
+import McqBlock from './McqBlock'
+import { Notice } from './RunResult'
 
 // Shared between the private LessonPage and the read-only demo lesson view.
 // readOnly omits every generate/retry control -- the demo never calls
@@ -8,83 +13,127 @@ import LessonBlock from './LessonBlock'
 export default function LessonBody({ lesson, readOnly = false, generating = false, onGenerate }) {
   const status = lesson.generationStatus
 
+  if (status === 'pending') {
+    return generating ? <Writing /> : <NotWritten onGenerate={readOnly ? undefined : onGenerate} />
+  }
+
   return (
     <>
       {!readOnly && status === 'degraded' && (
-        <div className="mb-8 flex flex-wrap items-center justify-between gap-4 rounded-md border border-warning/40 bg-warning/10 p-4">
-          <p className="text-sm text-warning">Fallback content — generation could not complete.</p>
-          <button
-            onClick={onGenerate}
-            disabled={generating}
-            className="whitespace-nowrap rounded-md border border-warning px-4 py-2 text-sm font-medium text-warning transition hover:bg-warning/15 disabled:opacity-50"
+        <div className="mb-10">
+          <Notice
+            tone="border-warning"
+            action={
+              <button type="button" onClick={onGenerate} disabled={generating} className="btn">
+                {generating ? 'Generating content...' : 'Retry generation'}
+              </button>
+            }
           >
-            {generating ? 'Generating content...' : 'Retry generation'}
-          </button>
+            <p className="font-semibold">Fallback content — generation could not complete.</p>
+          </Notice>
         </div>
       )}
 
       {lesson.objectives?.length > 0 && (
-        <div className="mb-10 border-y border-border py-5">
-          <h2 className="font-sans text-sm font-medium text-accent">Learning objectives</h2>
-          <ul className="mt-3 space-y-1.5 font-serif text-[1.0625rem] text-text">
+        <section className="mb-10 border-l-6 border-(color:--line) pl-5">
+          <h2 className="text-base tracking-normal">Learning objectives</h2>
+          <ul className="mt-2 space-y-1.5">
             {lesson.objectives.map((objective, index) => (
-              <li key={index} className="flex gap-3">
-                <span aria-hidden="true" className="text-text-muted">
-                  —
-                </span>
-                <span>
-                  <InlineText text={objective} />
-                </span>
+              <li key={index}>
+                <InlineText text={objective} />
               </li>
             ))}
           </ul>
-        </div>
+        </section>
       )}
 
-      {status === 'pending' ? (
-        <div className="rounded-lg border border-dashed border-border py-16 text-center">
-          <p className="text-text-muted">No content yet for this lesson.</p>
-          {!readOnly && (
-            <button
-              onClick={onGenerate}
-              disabled={generating}
-              className="mt-6 rounded-md bg-action px-6 py-3 font-medium text-white transition hover:bg-action-hover disabled:opacity-60"
-            >
-              {generating ? 'Generating content...' : 'Generate Lesson Content'}
-            </button>
-          )}
-        </div>
-      ) : (
-        <>
-          <div className="space-y-5">
-            {lesson.content.map((block, index) => (
-              <LessonBlock key={index} block={block} />
-            ))}
-          </div>
-          {lesson.videos?.length > 0 && (
-            <div className="mt-12 border-t border-border pt-8">
-              <h2 className="text-2xl text-text">Related videos</h2>
-              <div className="mt-4 grid gap-4 sm:grid-cols-2">
-                {lesson.videos.map((video) => (
-                  <a
-                    key={video.videoId}
-                    href={video.url}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="block overflow-hidden rounded-md border border-border bg-surface transition hover:border-text/50"
-                  >
-                    {video.thumbnail && <img src={video.thumbnail} alt="" className="w-full" />}
-                    <div className="p-3">
-                      <p className="line-clamp-2 text-sm text-text">{video.title}</p>
-                      <p className="mt-1 text-xs text-text-muted">{video.channel}</p>
-                    </div>
-                  </a>
-                ))}
-              </div>
-            </div>
-          )}
-        </>
-      )}
+      <LessonBlocks lesson={lesson} />
+
+      {lesson.videos?.length > 0 && <Videos videos={lesson.videos} />}
     </>
+  )
+}
+
+function LessonBlocks({ lesson }) {
+  const answers = useProgress().answers[lesson._id] ?? {}
+
+  return (
+    <div className="space-y-6">
+      {lesson.content.map((block, index) => {
+        if (block.type !== 'mcq') return <LessonBlock key={index} block={block} />
+        const key = quizKey(block, index)
+        return (
+          <div key={index} className="py-4">
+            <McqBlock
+              block={block}
+              selected={block.options[answers[key]] === undefined ? null : answers[key]}
+              onSelect={(option) => saveAnswer(lesson._id, key, option)}
+            />
+          </div>
+        )
+      })}
+    </div>
+  )
+}
+
+function NotWritten({ onGenerate }) {
+  return (
+    <div className="rounded-sign border-2 border-dashed border-track p-6 sm:p-10">
+      <p className="text-2xl font-bold">This lesson has not been written yet.</p>
+      <p className="mt-2 max-w-md text-muted">
+        Lessons are written one at a time, when you ask for them. This writes this lesson only.
+      </p>
+      {onGenerate && (
+        <button type="button" onClick={onGenerate} className="btn btn-primary mt-6">
+          Generate Lesson Content
+        </button>
+      )}
+    </div>
+  )
+}
+
+function Writing() {
+  const seconds = useElapsedSeconds()
+  return (
+    <div aria-busy="true">
+      <div className="sign p-5 sm:p-6">
+        <p role="status" className="text-xl font-bold">Writing this lesson</p>
+        <p className="mt-1 text-sm text-sign-muted">
+          <span className="tabular-nums">{formatElapsed(seconds)}</span> · Leaving this page stops the request.
+        </p>
+      </div>
+      <div aria-hidden="true" className="mt-8 space-y-4">
+        <div className="skeleton h-8 w-1/2" />
+        <div className="skeleton h-5 w-full" />
+        <div className="skeleton h-5 w-11/12" />
+        <div className="skeleton h-5 w-4/5" />
+        <div className="skeleton h-36 w-full" />
+      </div>
+    </div>
+  )
+}
+
+function Videos({ videos }) {
+  return (
+    <section className="mt-14">
+      <h2 className="text-[1.75rem]">Related videos</h2>
+      <div className="mt-5 grid gap-5 sm:grid-cols-2">
+        {videos.map((video) => (
+          <a
+            key={video.videoId}
+            href={video.url}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="group block overflow-hidden rounded-sign bg-zone"
+          >
+            {video.thumbnail && <img src={video.thumbnail} alt="" loading="lazy" className="aspect-video w-full object-cover" />}
+            <span className="block p-4">
+              <span className="line-clamp-2 font-semibold group-hover:underline">{video.title}</span>
+              <span className="mt-1 block text-sm text-muted">{video.channel}</span>
+            </span>
+          </a>
+        ))}
+      </div>
+    </section>
   )
 }

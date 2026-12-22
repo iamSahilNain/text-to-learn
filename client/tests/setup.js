@@ -19,6 +19,8 @@ for (const [name, value] of Object.entries({
 
 afterEach(() => {
   cleanup()
+  // Reading progress and the theme live here; one test must not see another's.
+  localStorage.clear()
   vi.useRealTimers()
   vi.restoreAllMocks()
 })

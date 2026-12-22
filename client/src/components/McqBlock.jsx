@@ -1,51 +1,78 @@
-import { useState } from 'react'
+import { CheckIcon, CrossIcon } from './Icons'
 import InlineText from './InlineText'
 
-export default function McqBlock({ block }) {
-  const [selected, setSelected] = useState(null)
+// One question. The answer lives with the caller: a lesson saves it, the home
+// page only holds it for the visit. `selected` is null until it is answered.
+export default function McqBlock({ block, selected, onSelect }) {
   const answered = selected !== null
-  const correct = answered && selected === block.answer
+  const correct = selected === block.answer
 
   return (
-    <div className="mt-10 rounded-lg border border-border bg-surface p-6 sm:p-7">
-      <p className="text-sm text-accent">Check your understanding</p>
-      <p className="mt-2 font-serif text-xl leading-snug text-text">
+    <section aria-label="Quiz question" className="rounded-sign border-2 border-ink p-5 sm:p-7">
+      <p className="text-sm font-semibold text-muted">Check your understanding</p>
+      <p className="mt-2 text-xl leading-snug font-bold">
         <InlineText text={block.question} />
       </p>
-      <div className="mt-5 space-y-2">
-        {block.options?.map((option, index) => {
-          const isAnswer = index === block.answer
-          const isPicked = index === selected
-          let className = 'border-border bg-canvas text-text hover:border-text/50'
-          if (answered && isAnswer) className = 'border-success bg-success/10 text-text'
-          else if (answered && isPicked) className = 'border-danger bg-danger/10 text-text'
-          else if (answered) className = 'border-border bg-canvas text-text-muted'
+      <div className="mt-5 grid gap-2.5">
+        {block.options.map((option, index) => {
+          const mark = answered && (index === block.answer ? 'right' : index === selected ? 'wrong' : null)
           return (
             <button
               key={index}
               type="button"
-              onClick={() => !answered && setSelected(index)}
-              disabled={answered}
-              className={`flex w-full items-baseline gap-3 rounded-md border px-4 py-3 text-left transition disabled:cursor-default ${className}`}
+              // aria-disabled keeps keyboard focus here once it is answered.
+              aria-disabled={answered}
+              onClick={() => !answered && onSelect(index)}
+              className={`flex w-full items-start gap-3 rounded-sign border-2 px-4 py-3 text-left ${
+                mark === 'right'
+                  ? 'border-success'
+                  : mark === 'wrong'
+                    ? 'border-danger'
+                    : answered
+                      ? 'border-transparent bg-zone text-muted'
+                      : 'cursor-pointer border-transparent bg-zone hover:border-ink'
+              }`}
             >
-              <span className="font-mono text-sm text-text-muted">{index + 1}.</span>{' '}
-              <InlineText text={option} />
+              <span className="font-bold tabular-nums">{index + 1}.</span>{' '}
+              <span className="min-w-0 flex-1">
+                <InlineText text={option} />
+              </span>
+              {mark === 'right' && (
+                <span className="text-success">
+                  <CheckIcon size={24} strokeWidth={3} />
+                  <span className="sr-only">Correct answer</span>
+                </span>
+              )}
+              {mark === 'wrong' && (
+                <span className="text-danger">
+                  <CrossIcon size={24} strokeWidth={3} />
+                  <span className="sr-only">Your answer</span>
+                </span>
+              )}
             </button>
           )
         })}
       </div>
-      {answered && (
-        <div className={`mt-5 border-l-2 pl-4 ${correct ? 'border-success' : 'border-danger'}`}>
-          <p className={`font-medium ${correct ? 'text-success' : 'text-danger'}`}>
-            {correct ? 'Correct!' : 'Not quite.'}
-          </p>
-          {block.explanation && (
-            <p className="mt-1 text-text-muted">
-              <InlineText text={block.explanation} />
+      {/* Always present, so the result is announced when it appears. */}
+      <div role="status">
+        {answered && (
+          <div className="mt-5">
+            <p className={`text-lg font-bold ${correct ? 'text-success' : 'text-danger'}`}>
+              {correct ? 'Correct!' : 'Not quite.'}
             </p>
-          )}
-        </div>
+            {block.explanation && (
+              <p className="mt-1">
+                <InlineText text={block.explanation} />
+              </p>
+            )}
+          </div>
+        )}
+      </div>
+      {answered && !correct && (
+        <button type="button" onClick={() => onSelect(null)} className="btn mt-5">
+          Try again
+        </button>
       )}
-    </div>
+    </section>
   )
 }

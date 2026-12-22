@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
-import AppShell, { Centered } from './AppShell'
+import AppShell from './AppShell'
+import { StatePanel } from './StatePanel'
 
 // Shared by an unresolved demo slug, a private route requested from a demo
 // build, and the general catch-all route. Never silently queries a private
@@ -11,17 +12,11 @@ export default function DemoNotFound({
 }) {
   return (
     <AppShell>
-      <Centered>
-        <div className="text-center">
-          <p className="mb-6 text-xl text-text-muted">{message}</p>
-          <Link
-            to={linkTo}
-            className="rounded-lg bg-action px-4 py-2 text-sm font-medium text-white transition hover:bg-action-hover"
-          >
-            {linkLabel}
-          </Link>
-        </div>
-      </Centered>
+      <StatePanel title={message}>
+        <Link to={linkTo} className="btn btn-primary">
+          {linkLabel}
+        </Link>
+      </StatePanel>
     </AppShell>
   )
 }

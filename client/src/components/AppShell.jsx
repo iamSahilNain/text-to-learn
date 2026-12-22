@@ -1,72 +1,81 @@
-import { Link } from 'react-router-dom'
+import { Link, NavLink } from 'react-router-dom'
+import { isDemoMode } from '../appMode'
+import { demoCoursePath } from '../demo/demoData'
+import ThemeToggle from './ThemeToggle'
 
 const REPO_URL = 'https://github.com/iamSahilNain/text-to-learn'
-const DEMO_COURSE_PATH = '/demo/react-fundamentals'
+const FRAME_WIDTH = 1200
+
+function Mark() {
+  return (
+    <svg aria-hidden="true" width="28" height="28" viewBox="0 0 32 32" className="flex-none">
+      <rect width="32" height="32" rx="5" fill="var(--color-action)" />
+      <g stroke="var(--color-on-action)" fill="var(--color-action)">
+        <path d="M9 9v6l10 9h5" fill="none" strokeWidth="3.5" />
+        <circle cx="9" cy="8.5" r="3.4" strokeWidth="2.6" />
+        <circle cx="24" cy="24" r="3.4" strokeWidth="2.6" />
+      </g>
+    </svg>
+  )
+}
+
+const navClass = ({ isActive }) =>
+  `px-1.5 py-2 text-sm min-[360px]:px-2.5 font-semibold whitespace-nowrap underline-offset-8 decoration-2 hover:underline sm:px-3 ${
+    isActive ? 'underline' : ''
+  }`
 
 // Every page -- including loading and error states -- renders inside this
 // shell, so the background, header and footer are never re-declared per page.
-export default function AppShell({ children, width = 1120 }) {
+export default function AppShell({ children, width = FRAME_WIDTH }) {
   return (
-    <div className="app-shell flex flex-col bg-canvas text-text">
-      <header className="sticky top-0 z-10 border-b border-border bg-canvas/90 backdrop-blur">
+    <div className="app-shell flex flex-col bg-canvas text-ink">
+      <a
+        href="#main"
+        className="btn btn-primary sr-only z-50 focus:not-sr-only focus:fixed focus:top-2 focus:left-2"
+      >
+        Skip to content
+      </a>
+
+      <header className="sticky top-0 z-20 border-b-2 border-ink bg-canvas">
         <div
-          className="mx-auto flex flex-wrap items-center justify-between gap-3 px-5 py-3 sm:px-8"
-          style={{ maxWidth: 1180 }}
+          className="mx-auto flex h-(--header-height) items-center justify-between gap-2 px-4 sm:px-8"
+          style={{ maxWidth: FRAME_WIDTH }}
         >
-          <Link to="/" className="font-serif text-xl text-text transition hover:text-accent">
-            Text to Learn
+          <Link to="/" className="flex items-center gap-2.5 text-lg font-bold tracking-tight whitespace-nowrap">
+            <Mark />
+            <span className="max-[400px]:sr-only">Text to Learn</span>
           </Link>
-          <nav className="flex items-center gap-1 text-sm">
-            {/* The sample is the only thing a visitor can open with no key and
-                no login, so it is a visible control, not a muted link. */}
-            <Link
-              to={DEMO_COURSE_PATH}
-              className="rounded-md border border-text/25 px-3 py-1.5 font-medium text-text transition hover:border-text hover:bg-surface"
-            >
-              Sample course
-            </Link>
-            <a
-              href={REPO_URL}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="rounded-md px-3 py-1.5 text-text-muted transition hover:text-text"
-            >
+          <nav aria-label="Main" className="flex items-center">
+            <NavLink to={demoCoursePath()} className={navClass}>
+              Sample<span className="max-sm:sr-only"> course</span>
+            </NavLink>
+            {!isDemoMode && (
+              <NavLink to="/courses" className={navClass}>
+                My courses
+              </NavLink>
+            )}
+            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className={navClass({})}>
               GitHub
             </a>
+            <ThemeToggle />
           </nav>
         </div>
       </header>
 
-      <main className="mx-auto w-full flex-1 px-5 py-10 sm:px-8 sm:py-14" style={{ maxWidth: width }}>
+      <main
+        id="main"
+        tabIndex={-1}
+        className="mx-auto w-full flex-1 px-4 py-8 sm:px-8 sm:py-12"
+        style={{ maxWidth: width }}
+      >
         {children}
       </main>
 
       <footer className="border-t border-border">
-        <div
-          className="mx-auto flex flex-wrap items-center justify-between gap-3 px-5 py-6 text-sm text-text-muted sm:px-8"
-          style={{ maxWidth: 1180 }}
-        >
-          <span className="font-serif text-base text-text">Text to Learn</span>
-          <div className="flex items-center gap-5">
-            <Link to={DEMO_COURSE_PATH} className="transition hover:text-text">
-              Sample course
-            </Link>
-            <a href={REPO_URL} target="_blank" rel="noopener noreferrer" className="transition hover:text-text">
-              Source
-            </a>
-          </div>
-        </div>
+        <p className="mx-auto px-4 py-6 text-sm text-muted sm:px-8" style={{ maxWidth: FRAME_WIDTH }}>
+          Reading progress and quiz answers stay in this browser.
+        </p>
       </footer>
-    </div>
-  )
-}
-
-// A shared vertical-centering wrapper for loading/error/not-found states, so
-// they don't each reinvent min-height flex centering.
-export function Centered({ children }) {
-  return (
-    <div className="flex items-center justify-center" style={{ minHeight: '50vh' }}>
-      {children}
     </div>
   )
 }

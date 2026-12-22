@@ -5,6 +5,7 @@ import userEvent from '@testing-library/user-event'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 
 import Home from '../src/pages/Home'
+import { rememberLesson } from '../src/lib/progress'
 import { deferred, jsonResponse, mockFetch } from './helpers.jsx'
 
 function renderHome() {
@@ -119,5 +120,34 @@ describe('Home', () => {
     await new Promise((resolve) => setTimeout(resolve, 20))
 
     expect(document.body).not.toHaveTextContent('Course page')
+  })
+
+  test('cancelling an outline aborts the request, keeps the topic and never navigates', async () => {
+    const slow = deferred()
+    const fetchMock = mockFetch([['/api/courses/generate', async () => slow.promise]])
+    renderHome()
+
+    await userEvent.type(screen.getByLabelText('Topic'), 'Rust')
+    await userEvent.click(screen.getByRole('button', { name: 'Create outline' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+
+    expect(fetchMock.calls[0].options.signal.aborted).toBe(true)
+    expect(screen.getByLabelText('Topic')).toHaveValue('Rust')
+    expect(screen.getByRole('button', { name: 'Create outline' })).not.toBeDisabled()
+
+    slow.resolve(jsonResponse({ _id: 'c1' }))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(screen.queryByText('Course page')).not.toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  test('the last lesson opened is offered again, and a first visit has nothing to offer', () => {
+    const first = renderHome()
+    expect(screen.queryByText('Pick up where you left off')).not.toBeInTheDocument()
+    first.unmount()
+
+    rememberLesson({ href: '/lesson/l1', title: 'Ownership', courseTitle: 'Rust' })
+    renderHome()
+    expect(screen.getByRole('link', { name: /Pick up where you left off.*Ownership/ })).toHaveAttribute('href', '/lesson/l1')
   })
 })

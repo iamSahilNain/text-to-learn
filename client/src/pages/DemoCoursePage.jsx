@@ -1,62 +1,75 @@
-import { useState } from 'react'
-import { useParams, Link } from 'react-router-dom'
+import { Link, useParams } from 'react-router-dom'
+import { demoLessonPath, getDemoCourse } from '../demo/demoData'
+import { exportInBrowser, usePdfExport } from '../hooks/usePdfExport'
+import { useSampleReplay } from '../hooks/useSampleReplay'
+import { allLessons, countCompleted, nextUnread } from '../lib/courseShape'
+import { useProgress } from '../lib/progress'
 import AppShell from '../components/AppShell'
-import ModuleList from '../components/ModuleList'
+import BuildSign from '../components/BuildSign'
+import CourseHeader from '../components/CourseHeader'
+import CourseMap from '../components/CourseMap'
 import CourseProgress from '../components/CourseProgress'
 import DemoNotFound from '../components/DemoNotFound'
-import { getDemoCourse, demoLessonPath } from '../demo/demoData'
+import RunResult from '../components/RunResult'
 import { useDocumentTitle } from '../useDocumentTitle'
 
 export default function DemoCoursePage() {
-  const { courseSlug } = useParams()
-  const course = getDemoCourse(courseSlug)
-  const [exporting, setExporting] = useState(false)
-  const [exportError, setExportError] = useState('')
-
+  const course = getDemoCourse(useParams().courseSlug)
   useDocumentTitle(course ? `${course.title} | Text to Learn` : 'Not found | Text to Learn')
+  return course ? <SampleCourse course={course} /> : <DemoNotFound />
+}
 
-  if (!course) return <DemoNotFound />
-
-  async function handleExport() {
-    setExporting(true)
-    setExportError('')
-    try {
-      const { exportCourseToPdf } = await import('../pdf')
-      exportCourseToPdf({ ...course, title: `${course.title} (Sample course)` })
-    } catch {
-      setExportError('PDF export failed. Please try again.')
-    } finally {
-      setExporting(false)
-    }
-  }
+// The sample is complete from the start, and can be replayed as a build.
+function SampleCourse({ course }) {
+  const { shown, generation, generating, writingModuleId, replay, stop } = useSampleReplay(course)
+  const { completed } = useProgress()
+  const pdf = usePdfExport(() => exportInBrowser({ ...course, title: `${course.title} (Sample course)` }))
+  const next = nextUnread(course.modules, completed)
 
   return (
-    <AppShell width={960}>
-      <Link to="/" className="mb-8 inline-block text-accent transition hover:text-text">
-        ← Home
-      </Link>
-      <div className="mb-6 flex items-center justify-between gap-4">
-        <p className="text-sm text-accent">Curated sample</p>
-        <button
-          onClick={handleExport}
-          disabled={exporting}
-          className="rounded-lg bg-surface-raised px-4 py-2 text-sm font-medium text-text transition hover:bg-border disabled:opacity-50"
-        >
-          {exporting ? 'Exporting...' : 'Export PDF'}
+    <AppShell>
+      <CourseHeader course={course} kicker="Prepared sample course">
+        {!generating && (
+          <>
+            {next && (
+              <Link to={demoLessonPath(next)} className="btn btn-primary">
+                {countCompleted(allLessons(course.modules), completed) > 0 ? 'Continue reading' : 'Start reading'}
+              </Link>
+            )}
+            <button type="button" onClick={replay} className="btn">
+              Replay the build
+            </button>
+          </>
+        )}
+        <button type="button" onClick={pdf.exportPdf} disabled={pdf.exporting} className="btn">
+          {pdf.exporting ? 'Exporting...' : 'Export PDF'}
         </button>
-      </div>
+      </CourseHeader>
 
-      {exportError && <p role="alert" className="mb-6 text-sm text-danger">{exportError}</p>}
+      {pdf.error && <p role="alert" className="mt-4 font-semibold text-danger">{pdf.error}</p>}
 
-      <h1 className="mb-3 text-4xl font-bold text-text">{course.title}</h1>
-      <p className="mb-4 text-text-muted">{course.description}</p>
-      {course.tags?.length > 0 && (
-        <p className="mb-8 text-sm text-text-muted">{course.tags.join(' · ')}</p>
+      {generating ? (
+        <BuildSign
+          modules={shown.modules}
+          receivedModuleIds={generation.receivedModuleIds}
+          heading="Replaying the build"
+          note="This replays the prepared sample through the app's real stream reader. No model is running."
+          onCancel={stop}
+        />
+      ) : (
+        <>
+          <RunResult generation={generation} onRetry={replay} />
+          <CourseProgress modules={shown.modules} completed={completed} />
+        </>
       )}
 
-      <CourseProgress modules={course.modules} />
-
-      <ModuleList modules={course.modules} lessonHref={demoLessonPath} />
+      <CourseMap
+        modules={shown.modules}
+        lessonHref={demoLessonPath}
+        completed={completed}
+        writingModuleId={writingModuleId}
+        freshModuleIds={generation.receivedModuleIds}
+      />
     </AppShell>
   )
 }

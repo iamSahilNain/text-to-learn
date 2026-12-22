@@ -95,9 +95,9 @@ describe('status badges', () => {
 
     // A degraded lesson has non-empty content and is still labelled a
     // fallback; a ready lesson with no blocks is still labelled ready.
-    const degradedLesson = screen.getByRole('button', { name: /Ownership/ })
+    const degradedLesson = screen.getByRole('link', { name: /Ownership/ })
     expect(within(degradedLesson).getByText('Fallback — retry available')).toBeInTheDocument()
-    const readyLesson = screen.getByRole('button', { name: /Lifetimes/ })
+    const readyLesson = screen.getByRole('link', { name: /Lifetimes/ })
     expect(within(readyLesson).getByText('Ready')).toBeInTheDocument()
 
     expect(screen.getByRole('heading', { name: /Module 1/ })).toHaveTextContent('Fallback')
@@ -125,7 +125,7 @@ describe('generation', () => {
 
     await act(async () => { stream.push(sseRecord('module', READY_M1)) })
     expect(await screen.findByText('Processed 1 of 2 modules…')).toBeInTheDocument()
-    const ownership = screen.getByRole('button', { name: /Ownership/ })
+    const ownership = screen.getByRole('link', { name: /Ownership/ })
     expect(within(ownership).getByText('Ready')).toBeInTheDocument()
 
     await act(async () => { stream.push(sseRecord('done', COMPLETE)) })
@@ -160,7 +160,7 @@ describe('generation', () => {
     })
 
     expect(await screen.findByText(/2 of 3 lessons are ready\./)).toBeInTheDocument()
-    expect(screen.getByText(/1 lessons contain fallback content\./)).toBeInTheDocument()
+    expect(screen.getByText(/1 lesson contains fallback content\./)).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: 'Retry incomplete lessons' }).length).toBeGreaterThan(0)
   })
 
@@ -176,7 +176,7 @@ describe('generation', () => {
     })
 
     expect(await screen.findByRole('alert')).toHaveTextContent('Generation connection closed before completion.')
-    expect(within(screen.getByRole('button', { name: /Ownership/ })).getByText('Ready')).toBeInTheDocument()
+    expect(within(screen.getByRole('link', { name: /Ownership/ })).getByText('Ready')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument()
   })
 
@@ -233,7 +233,7 @@ describe('cancellation and races', () => {
     })
 
     expect(screen.queryByText(/Processed 1 of 2/)).not.toBeInTheDocument()
-    expect(within(screen.getByRole('button', { name: /Ownership/ })).getByText('Not generated')).toBeInTheDocument()
+    expect(within(screen.getByRole('link', { name: /Ownership/ })).getByText('Not generated')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Generate full course' })).toBeInTheDocument()
   })
 
@@ -309,7 +309,7 @@ describe('cancellation and races', () => {
     await act(async () => { slowA.resolve(jsonResponse(COURSE)) })
     expect(screen.getByRole('heading', { name: 'Course c2' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: 'Course c1' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: /Only B/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /Only B/ })).toBeInTheDocument()
   })
 })
 

@@ -2,10 +2,11 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { fetchJson, invalidResponse, isValidCourseList } from '../api'
 import AppShell from '../components/AppShell'
+import { Notice } from '../components/RunResult'
+import { lineStyle } from '../lib/courseShape'
 import { useDocumentTitle } from '../useDocumentTitle'
 
 const PAGE_SIZE = 20
-const VISIBLE_TAGS = 3
 
 export default function CoursesList() {
   useDocumentTitle('Courses | Text to Learn')
@@ -83,91 +84,88 @@ export default function CoursesList() {
   const showEmptyState = loadStatus === 'ready' && courses.length === 0
 
   return (
-    <AppShell width={960}>
-      <Link to="/" className="mb-8 inline-block text-accent transition hover:text-text">
-        ← New course
-      </Link>
-      <h1 className="mb-8 text-3xl font-bold text-text">Courses</h1>
+    <AppShell>
+      <div className="flex flex-wrap items-end justify-between gap-x-6 gap-y-5">
+        <h1 className="text-5xl leading-none sm:text-7xl">My courses</h1>
+        <Link to="/" className="btn btn-primary">
+          Create a course
+        </Link>
+      </div>
 
-      {loading && <p className="mb-4 text-text-muted">Loading courses...</p>}
+      {/* Reserved height: the list does not jump when a page turns. */}
+      <p role="status" className="mt-6 h-6 font-semibold text-muted">
+        {loading && 'Loading courses...'}
+      </p>
 
       {loadStatus === 'error' && (
-        <div className="mb-6 flex items-center justify-between gap-4">
-          <p role="alert" className="text-danger">{error}</p>
-          <button
-            onClick={() => load(requestedPage)}
-            className="whitespace-nowrap rounded-lg bg-surface-raised px-3 py-1.5 text-sm font-medium text-text transition hover:bg-border"
-          >
-            Retry
-          </button>
-        </div>
+        <Notice
+          tone="border-danger"
+          action={<button type="button" onClick={() => load(requestedPage)} className="btn">Retry</button>}
+        >
+          <p role="alert" className="font-semibold">{error}</p>
+        </Notice>
       )}
 
       {showEmptyState && (
-        <p className="text-text-muted">
+        <p className="mt-4 text-2xl font-bold">
           {page === 1
             ? 'No courses yet — generate one from the home page.'
             : 'No courses on this page.'}
         </p>
       )}
 
-      <div className="grid gap-3 sm:grid-cols-2">
-        {courses.map((course) => {
-          const visibleTags = course.tags?.slice(0, VISIBLE_TAGS) || []
-          const hiddenTagCount = (course.tags?.length || 0) - visibleTags.length
-          return (
-            <Link
-              key={course._id}
-              to={`/course/${course._id}`}
-              className="block rounded-lg border border-border bg-surface px-5 py-4 transition hover:border-text/50"
-            >
-              <div className="flex items-start justify-between gap-4">
-                <p className="font-semibold text-text">{course.title}</p>
-                {course.createdAt && (
-                  <p className="whitespace-nowrap text-xs text-text-muted">
-                    {new Date(course.createdAt).toLocaleDateString()}
-                  </p>
-                )}
-              </div>
-              {course.description && (
-                <p className="mt-1 line-clamp-2 text-sm text-text-muted">{course.description}</p>
-              )}
-              {visibleTags.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-2">
-                  {visibleTags.map((tag) => (
-                    <span key={tag} className="rounded border border-border px-2 py-0.5 text-xs text-text-muted">
-                      {tag}
-                    </span>
-                  ))}
-                  {hiddenTagCount > 0 && (
-                    <span className="rounded-full bg-surface-raised px-2 py-0.5 text-xs text-text-muted">
-                      +{hiddenTagCount}
-                    </span>
-                  )}
-                </div>
-              )}
-            </Link>
-          )
-        })}
-      </div>
+      {loading && courses.length === 0 && (
+        <div aria-hidden="true" className="mt-4 space-y-4">
+          {[0, 1, 2].map((row) => <div key={row} className="skeleton h-32" />)}
+        </div>
+      )}
 
-      <div className="mt-8 flex items-center justify-between">
-        <button
-          onClick={() => load(page - 1)}
-          disabled={loading || page <= 1}
-          className="rounded-lg bg-surface-raised px-4 py-2 text-sm font-medium text-text transition hover:bg-border disabled:opacity-40"
-        >
-          Previous
-        </button>
-        <p className="text-sm text-text-muted">Page {page}</p>
-        <button
-          onClick={() => load(page + 1)}
-          disabled={loading || !hasMore}
-          className="rounded-lg bg-surface-raised px-4 py-2 text-sm font-medium text-text transition hover:bg-border disabled:opacity-40"
-        >
-          Next
-        </button>
-      </div>
+      {courses.length > 0 && (
+        <ul className="mt-4 border-t-2 border-ink">
+          {courses.map((course) => <CourseRow key={course._id} course={course} />)}
+        </ul>
+      )}
+
+      {(page > 1 || hasMore || courses.length > 0 || showEmptyState) && (
+        <nav aria-label="Pages" className="mt-8 flex items-center justify-between gap-4">
+          <button type="button" onClick={() => load(page - 1)} disabled={loading || page <= 1} className="btn">
+            Previous
+          </button>
+          <p className="font-semibold tabular-nums">Page {page}</p>
+          <button type="button" onClick={() => load(page + 1)} disabled={loading || !hasMore} className="btn">
+            Next
+          </button>
+        </nav>
+      )}
     </AppShell>
+  )
+}
+
+// The list endpoint sends module ids and nothing about lessons, so a row can
+// show how many lines a course has, but not which lessons have been written.
+function CourseRow({ course }) {
+  const moduleCount = course.modules?.length ?? 0
+
+  return (
+    <li className="border-b border-border">
+      <Link to={`/course/${course._id}`} className="group grid gap-x-12 gap-y-4 py-6 lg:grid-cols-[1fr_22rem]">
+        <div className="min-w-0">
+          <h2 className="text-2xl underline-offset-4 group-hover:underline">{course.title}</h2>
+          {course.description && <p className="mt-1.5 line-clamp-2 max-w-2xl text-muted">{course.description}</p>}
+          {course.outlineStatus === 'degraded' && <p className="mt-1.5 text-sm text-warning">Fallback outline</p>}
+        </div>
+        <div className="self-center">
+          <div aria-hidden="true" className="flex gap-1.5">
+            {Array.from({ length: moduleCount }, (_, index) => (
+              <span key={index} className="h-2 flex-1 bg-(--line)" style={lineStyle(index)} />
+            ))}
+          </div>
+          <p className="mt-2.5 flex justify-between gap-4 text-sm text-muted">
+            <span>{moduleCount > 0 && `${moduleCount} ${moduleCount === 1 ? 'module' : 'modules'}`}</span>
+            {course.createdAt && <span>{new Date(course.createdAt).toLocaleDateString(undefined, { dateStyle: 'medium' })}</span>}
+          </p>
+        </div>
+      </Link>
+    </li>
   )
 }
