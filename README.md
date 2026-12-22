@@ -24,6 +24,13 @@ To contribute, see [CONTRIBUTING.md](CONTRIBUTING.md).
    and cost nothing to retry around.
 4. **Export.** A course can be downloaded as a PDF, rendered server-side, with
    a client-side fallback if the server export fails.
+5. **Pick up where you left off.** Completed lessons, quiz answers and the last
+   lesson opened are kept in the browser's local storage. The server never sees
+   them, and clearing site data clears them.
+
+The public demo build calls no model. Its home page replays a prepared sample
+course as server-sent events, through the same stream reader and reducer that a
+live build uses.
 
 ## Prerequisites
 

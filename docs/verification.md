@@ -196,3 +196,30 @@ Startup was checked with a DeepSeek key and no Gemini key. The Docker image was
 rebuilt and its smoke test passed with fake DeepSeek credentials and no Gemini
 key. Compose configuration validated. No live DeepSeek request was made; content
 quality and the initial timeout budgets remain unmeasured with the real provider.
+
+
+## Frontend redesign — 2026-12-22
+
+On Node 24.20.0 with npm 11.19.0, from a clean copy with `npm ci`: 153 client
+tests (11 files), 95 server unit tests and 55 server integration tests passed,
+303 in total. Client lint and production build passed. Providers were faked and
+the integration database was a disposable local replica set. The server was not
+changed. Before this work the client suite had 130 tests, not the 99 recorded
+above.
+
+The 23 new client tests cover the demo replay (including cancelling it), the
+lesson outline and its failure, saved progress and quiz answers, damaged or
+blocked storage, code highlighting and copying, the theme button, cancelling an
+outline request and the "pick up where you left off" link. Existing tests were
+kept. Lesson rows are now links rather than buttons, so their queries changed,
+and one message now reads "1 lesson contains" instead of "1 lessons contain".
+
+33 page states were opened in headless Chrome at desktop and mobile widths with
+no console errors and no horizontal overflow. A subset was also checked at 320px
+and tablet widths, in the dark theme and with reduced motion. The browser checks
+ran against the real server with fake providers.
+
+Not checked: Safari, Firefox, a physical phone, a screen reader, the deployed
+site, or any live model call. `npm ci` failed on the previous client lockfile
+with npm 11.19.0 because two optional packages were missing; it was regenerated.
+npm 11.6.2 was not tried.
