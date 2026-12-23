@@ -17,7 +17,10 @@ concurrency:
 jobs:
   server-checks:
     name: server-checks
-    runs-on: ubuntu-latest
+    # Not ubuntu-latest: that label moved to 26.04, where the pinned MongoDB 8.0
+    # never becomes reachable. MongoDB tracks 8.x failures on newer kernels in
+    # https://jira.mongodb.org/browse/SERVER-121912.
+    runs-on: ubuntu-24.04
     timeout-minutes: 10
     steps:
       - name: Checkout
@@ -94,6 +97,10 @@ jobs:
       - name: Stop deployment smoke container
         if: always()
         run: docker rm -f ttl-deploy-smoke || true
+
+      - name: Show MongoDB logs
+        if: failure()
+        run: docker compose logs --tail 80 mongo
 
       - name: Stop MongoDB
         if: always()
