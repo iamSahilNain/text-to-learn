@@ -95,6 +95,10 @@ jobs:
         if: always()
         run: docker rm -f ttl-deploy-smoke || true
 
+      - name: Show MongoDB logs
+        if: failure()
+        run: docker compose logs --tail 80 mongo
+
       - name: Stop MongoDB
         if: always()
         run: docker compose down
