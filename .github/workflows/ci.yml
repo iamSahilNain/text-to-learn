@@ -17,10 +17,7 @@ concurrency:
 jobs:
   server-checks:
     name: server-checks
-    # Not ubuntu-latest: that label moved to 26.04, where the pinned MongoDB 8.0
-    # never becomes reachable. MongoDB tracks 8.x failures on newer kernels in
-    # https://jira.mongodb.org/browse/SERVER-121912.
-    runs-on: ubuntu-24.04
+    runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
       - name: Checkout
